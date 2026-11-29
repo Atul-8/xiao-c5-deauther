@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XIAO-C5 Deauther</title>
+<style>
+:root{--bg:#081116;--panel:#0e1c22;--line:#20343d;--text:#d6e8ee;--dim:#7d97a1;--accent:#37e0a0;--danger:#ff5d73;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+h1{font-size:16px;margin:0}.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);display:inline-block;margin-right:6px}
+.dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}.dot.err{background:var(--danger)}
+.tabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:49px;z-index:2}
+.tabs button{flex:1;padding:9px 4px;font-size:12px;letter-spacing:.04em}
+.tabs button.active{background:var(--accent);color:#06120c;border-color:var(--accent);font-weight:700}
+.banner{margin:10px 12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#10252c;color:var(--text);font-size:13px;display:none}
+.banner.show{display:block}.banner.warn{border-color:var(--danger);background:#2a1016}
+.page{display:none}
+.page.active{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;padding:12px;max-width:1400px;margin:0 auto}
+.page.single.active{grid-template-columns:minmax(0,760px);justify-content:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--dim);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+button{font:inherit;color:var(--text);background:#13262e;border:1px solid var(--line);border-radius:7px;padding:8px 11px;cursor:pointer}
+button:hover{border-color:var(--accent)}button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);color:#06120c;border-color:var(--accent);font-weight:700}
+button.danger{background:var(--danger);color:#1a0308;border-color:var(--danger);font-weight:700}
+button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+input{font:inherit;color:var(--text);background:#0b171c;border:1px solid var(--line);border-radius:7px;padding:8px;width:100%}
+label{display:block;color:var(--dim);font-size:12px;margin:8px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-family:var(--mono);font-size:13px}
+.kv b{color:var(--dim);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 5px;border-bottom:1px solid #172a31;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th{color:var(--dim);font-weight:500}td.ssid{max-width:140px}tr.sel{background:#123128}
+.small{font-size:12px;color:var(--dim)}
+#log{height:220px;overflow:auto;background:#061014;border:1px solid var(--line);border-radius:7px;padding:8px;font:12px/1.4 var(--mono);white-space:pre-wrap;word-break:break-all}
+.cmdbar{display:flex;gap:6px;margin-top:8px}
+@media(max-width:640px){.page.active{grid-template-columns:1fr;padding:8px}.tabs{top:45px}header{padding:10px}}
+</style>
+</head>
+<body>
+<header>
+  <span id="dot" class="dot"></span><b>XIAO-C5</b>
+  <span id="stateText" class="small" data-i18n="connecting">连接中…</span>
+  <span style="flex:1"></span>
+  <button id="lang" type="button">EN</button>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="attack" class="active">ATTACK</button>
+  <button data-tab="ap">AP LIST</button>
+  <button data-tab="settings">SETTINGS</button>
+  <button data-tab="control">CONTROL</button>
+</nav>
+<div id="banner" class="banner"></div>
+<main>
+<article class="page active" id="page-attack">
+  <section class="card">
+    <h2 data-i18n="status">状态</h2>
+    <div class="kv">
+      <b data-i18n="run">运行</b><span id="stRun">—</span>
+      <b data-i18n="elapsed">已运行</b><span id="stElapsed">—</span>
+      <b data-i18n="pkts">帧数</b><span id="stPkts">—</span>
+      <b data-i18n="pps">速率</b><span id="stPps">—</span>
+      <b data-i18n="mode">模式</b><span id="stMode">—</span>
+      <b data-i18n="targets">目标</b><span id="stTargets">—</span>
+      <b data-i18n="wifi">射频</b><span id="stWifi">—</span>
+      <b data-i18n="ap">热点</b><span id="stAp">192.168.4.1</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2 data-i18n="attack">干扰控制</h2>
+    <div class="row">
+      <div><label data-i18n="duration">时长（秒，0=不限）</label><input id="dur" type="number" min="0" max="9999" value="10"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="start" data-i18n="start">开始</button>
+      <button class="danger" id="stop" data-i18n="stop">停止</button>
+    </div>
+  </section>
+</article>
+
+<article class="page single" id="page-ap">
+  <section class="card">
+    <h2 data-i18n="apList">AP 列表</h2>
+    <div class="row">
+      <button class="primary" id="scanBtn" data-cmd="scan" data-i18n="scan">扫描 AP</button>
+      <button data-cmd="clear all" data-i18n="clearAll">清除全部</button>
+    </div>
+    <div style="max-height:60vh;overflow:auto;margin-top:8px">
+      <table><thead><tr><th>#</th><th data-i18n="ssid">SSID</th><th>CH</th><th data-i18n="band">频段</th><th>RSSI</th><th></th></tr></thead><tbody id="apBody"></tbody></table>
+    </div>
+    <div id="apCount" class="small" style="margin-top:6px"></div>
+  </section>
+</article>
+
+<article class="page single" id="page-settings">
+  <section class="card">
+    <h2 data-i18n="settings">设置</h2>
+    <div class="row">
+      <button id="lp" data-i18n="lowPower">低功耗</button>
+      <button id="auto" data-i18n="autoResume">自动恢复</button>
+      <button data-cmd="clear all" data-i18n="clearAll">清除全部</button>
+    </div>
+    <div class="small" style="margin-top:8px" data-i18n="settingsHint">与圆屏 SETTINGS 同步；时长在 ATTACK 页设置。</div>
+  </section>
+</article>
+
+<article class="page single" id="page-control">
+  <section class="card">
+    <h2 data-i18n="control">控制</h2>
+    <div class="row">
+      <button data-ctl="serial" data-i18n="serial">串口</button>
+      <button data-ctl="ble" data-i18n="ble">BLE</button>
+      <button data-ctl="ap" data-i18n="ap">热点</button>
+      <button data-ctl="screen" data-i18n="screen">屏幕</button>
+    </div>
+    <div id="ctlText" class="small" style="margin-top:8px"></div>
+  </section>
+  <section class="card">
+    <h2 data-i18n="log">日志 / 控制台</h2>
+    <div id="log"></div>
+    <div class="cmdbar">
+      <input id="cmd" autocomplete="off" spellcheck="false" placeholder="scan / sel 0 / start 10 200 ...">
+      <button id="send" class="primary" data-i18n="send">发送</button>
+      <button id="clearLog" data-i18n="clearLog">清屏</button>
+    </div>
+  </section>
+</article>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const I18N={
+ zh:{connecting:"连接中…",status:"状态",run:"运行",elapsed:"已运行",pkts:"帧数",pps:"速率",mode:"模式",targets:"目标",wifi:"射频",ap:"热点",apList:"AP 列表",scan:"扫描 AP",ssid:"SSID",band:"频段",attack:"干扰控制",duration:"时长（秒，0=不限）",start:"开始",stop:"停止",settings:"设置",lowPower:"低功耗",autoResume:"自动恢复",clearAll:"清除全部",settingsHint:"与圆屏 SETTINGS 同步；时长在 ATTACK 页设置。",control:"控制",serial:"串口",ble:"BLE",screen:"屏幕",log:"日志 / 控制台",send:"发送",clearLog:"清屏",select:"选择",unselect:"取消",noAp:"无 AP，先扫描",
+ scanStart:"正在扫描：热点将关闭，设备重启后，重新连接 Wi-Fi 访问即可恢复…",scanDevStart:"扫描开始：热点即将断开，设备重启后自动恢复…",scanDone1:"已恢复连接：扫描到 ",scanDone2:" 个 AP",restored:"已恢复连接，正在读取 AP 列表…",reconnected:"设备已重连，正在恢复数据…",rebooting:"设备重启中…重启后重新连接 Wi-Fi 访问即可恢复。",attackOffline:"攻击进行中：AP 已断开，本页暂时不可访问；停止后 AP 自动恢复，请重新连接 Wi-Fi。",attackStopped:"攻击已停止：AP 已恢复，重新连接 Wi-Fi 访问即可继续。",attacking1:"正在干扰 ",attacking2:"；停止后 AP 自动恢复。",stoppedSel:"已停止 / 取消选择。",attackStart:"攻击已开始：AP/网页会断开；停止后 AP 自动恢复，请重新连接 Wi-Fi。",nukeStart:"未选 AP：默认全部干扰；AP/网页会断开，停止后自动恢复。"},
+ en:{connecting:"connecting…",status:"Status",run:"Run",elapsed:"Elapsed",pkts:"Frames",pps:"PPS",mode:"Mode",targets:"Targets",wifi:"Radio",ap:"AP",apList:"AP list",scan:"Scan APs",ssid:"SSID",band:"Band",attack:"Attack",duration:"Duration (s, 0=unlimited)",start:"Start",stop:"Stop",settings:"Settings",lowPower:"Low power",autoResume:"Auto resume",clearAll:"Clear all",settingsHint:"Synced with the round screen SETTINGS; set duration on ATTACK.",control:"Control",serial:"Serial",ble:"BLE",screen:"Screen",log:"Log / console",send:"Send",clearLog:"Clear",select:"Select",unselect:"Unselect",noAp:"No APs — scan first",
+ scanStart:"Scanning: the AP will go down. After the device reboots, reconnect to Wi-Fi and reopen this page…",scanDevStart:"Scan started: the AP is going down and will be restored after reboot…",scanDone1:"Reconnected: found ",scanDone2:" APs",restored:"Reconnected, loading AP list…",reconnected:"Device reconnected, restoring data…",rebooting:"Device is rebooting… reconnect to Wi-Fi after reboot to continue.",attackOffline:"Attack in progress: the AP is down and this page is unreachable. It is restored when the attack stops — reconnect to Wi-Fi.",attackStopped:"Attack stopped: the AP is back. Reconnect to Wi-Fi to continue.",attacking1:"Jamming ",attacking2:"; the AP is restored after stop.",stoppedSel:"Stopped / selection cleared.",attackStart:"Attack started: the AP/web page will go down; the AP is restored when stopped — reconnect to Wi-Fi.",nukeStart:"No AP selected: jamming all by default; the AP/web page will go down and be restored after stop."}
+};
+let lang=localStorage.getItem("lang")||((navigator.language||"").startsWith("zh")?"zh":"en");
+const t=k=>(I18N[lang]&&I18N[lang][k])||k;
+function applyLang(){
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));
+  $("#lang").textContent=lang==="zh"?"EN":"中文";
+}
+$("#lang").onclick=()=>{lang=lang==="zh"?"en":"zh";localStorage.setItem("lang",lang);applyLang();};
+applyLang();
+
+const TABS=["attack","ap","settings","control"];
+function showTab(name){
+  if(!TABS.includes(name)) name="attack";
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
+  localStorage.setItem("tab",name);
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+showTab(localStorage.getItem("tab")||"attack");
+
+let ws=null,retry=null,rxbuf="",state={},aps=[],pollTimer=null;
+let scanPending=+(localStorage.getItem("scanPending")||0);
+let attackPending=+(localStorage.getItem("attackPending")||0);
+function banner(text,warn){
+  const b=$("#banner");
+  b.textContent=text;
+  b.className="banner"+(text?" show":"")+(warn?" warn":"");
+}
+function beginScan(){
+  scanPending=Date.now();
+  localStorage.setItem("scanPending",String(scanPending));
+  banner(t("scanStart"),true);
+  $("#scanBtn").disabled=true;
+  send("scan");
+}
+function finishScanIfReady(){
+  if(!scanPending)return;
+  if(Date.now()-scanPending>90000){
+    scanPending=0;localStorage.removeItem("scanPending");
+    banner("");$("#scanBtn").disabled=false;return;
+  }
+  setTimeout(()=>{
+    if(ws&&ws.readyState===WebSocket.OPEN){
+      banner(aps.length?(t("scanDone1")+aps.length+t("scanDone2")):t("restored"));
+      $("#scanBtn").disabled=false;
+      scanPending=0;localStorage.removeItem("scanPending");
+      setTimeout(()=>{if(aps.length)banner("");},2500);
+    }
+  },1800);
+}
+function log(s){const el=$("#log");el.textContent+=s;el.scrollTop=el.scrollHeight;}
+function send(cmd){if(!ws||ws.readyState!==WebSocket.OPEN){log("\n[offline]\n");return;}log("\n> "+cmd+"\n");ws.send(cmd+"\n");}
+function sendRaw(cmd){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(cmd+"\n");}
+function connect(){
+  clearTimeout(retry);$("#stateText").textContent=t("connecting");$("#dot").className="dot";
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  ws.onopen=()=>{
+    $("#dot").className="dot on";$("#stateText").textContent="connected";
+    sendRaw("state");sendRaw("ls");
+    if(scanPending){banner(t("reconnected"));finishScanIfReady();}
+    if(attackPending){banner(t("reconnected"));}
+    if(pollTimer)clearInterval(pollTimer);
+    pollTimer=setInterval(()=>{sendRaw("state");sendRaw("ls");},2000);
+  };
+  ws.onclose=()=>{
+    $("#dot").className="dot err";
+    if(attackPending){$("#stateText").textContent="attack";banner(t("attackOffline"),true);}
+    else if(scanPending){$("#stateText").textContent="rebooting";banner(t("rebooting"),true);}
+    else{$("#stateText").textContent="disconnected";}
+    if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+    retry=setTimeout(connect,1500);
+  };
+  ws.onerror=()=>{try{ws.close();}catch(e){}};
+  ws.onmessage=ev=>{
+    rxbuf+=ev.data;
+    let i;
+    while((i=rxbuf.indexOf("\n"))>=0){
+      const line=rxbuf.slice(0,i).replace(/\r$/,"");
+      rxbuf=rxbuf.slice(i+1);
+      handleLine(line);
+    }
+  };
+}
+function handleLine(line){
+  const s=line.trim();
+  if(s.startsWith("scan: AP/WebSocket will be offline")){
+    if(!scanPending){scanPending=Date.now();localStorage.setItem("scanPending",String(scanPending));$("#scanBtn").disabled=true;}
+    banner(t("scanDevStart"),true);
+    return;
+  }
+  if(s.startsWith("{")&&s.endsWith("}")){try{state=JSON.parse(s);renderState();return;}catch(e){}}
+  const m=s.match(/^\s*(\d+)\s+(\*)?\s*(\d+)\s+(2\.4GHz|5GHz)\s+(-?\d+)\s+([0-9A-Fa-f:]{17})\s?(.*)$/);
+  if(m){aps.push({i:+m[1],sel:!!m[2],ch:+m[3],band:m[4],rssi:+m[5],bssid:m[6],ssid:m[7]||""});renderAps();return;}
+  if(/^idx\s+ch\s+band/.test(s)){aps=[];$("#apBody").innerHTML="";return;}
+  if(/^\[(.+)\]/.test(s)){return;}
+  log(line+"\n");
+}
+function renderState(){
+  if(!state.run&&attackPending){
+    attackPending=0;localStorage.removeItem("attackPending");
+    banner(t("attackStopped"));
+    setTimeout(()=>{if(!state.run&&!scanPending)banner("");},3000);
+  }
+  $("#stRun").textContent=state.run?"RUN":"IDLE";
+  $("#stElapsed").textContent=(state.elapsed||0)+" s";
+  $("#stPkts").textContent=(state.pkts||0)+" ("+(state.pps||0)+" pps)";
+  $("#stPps").textContent=(state.pps||0).toFixed(0)+" pps";
+  $("#stMode").textContent=state.mode||"—";
+  $("#stTargets").textContent=(state.sel||0)+" / "+(state.aps||0);
+  $("#stWifi").textContent=state.wifi?"ON":"OFF";
+  $("#ctlText").textContent="mask=0x"+((state.ctl||0).toString(16).padStart(2,"0"));
+  document.querySelectorAll("[data-ctl]").forEach(b=>{
+    const bit={serial:1,ble:2,ap:4,screen:8}[b.dataset.ctl]||0;
+    b.classList.toggle("on",!!(state.ctl&bit));
+  });
+  $("#lp").classList.toggle("on",!!state.lp);
+  $("#lp").textContent=t("lowPower")+" : "+(state.lp?t("on"):t("off"));
+  $("#auto").classList.toggle("on",!!state.auto);
+  $("#auto").textContent=t("autoResume")+" : "+(state.auto?t("on"):t("off"));
+  if(typeof state.dur==="number")$("#dur").value=state.dur;
+  renderAps();
+}
+function renderAps(){
+  const body=$("#apBody");body.innerHTML="";
+  if(!aps.length){
+    const tr=document.createElement("tr");
+    tr.innerHTML='<td colspan="6" class="small">'+t("noAp")+'</td>';
+    body.appendChild(tr);return;
+  }
+  const dur=+$("#dur").value||0;
+  for(const a of aps){
+    const tr=document.createElement("tr");if(a.sel)tr.className="sel";
+    tr.innerHTML=`<td>${a.i}</td><td class="ssid">${escapeHtml(a.ssid)}</td><td>${a.ch}</td><td>${a.band}</td><td>${a.rssi}</td>`;
+    const td=document.createElement("td");
+    const b=document.createElement("button");
+    b.textContent=a.sel?"STOP":"JAM";
+    b.onclick=()=>{
+      const wasSel=a.sel;
+      attackPending=Date.now();localStorage.setItem("attackPending",String(attackPending));
+      send("stop");
+      send("sel "+a.i);
+      setTimeout(()=>{
+        if(!wasSel){
+          banner(t("attacking1")+a.ssid+t("attacking2"),true);
+          send("dur "+dur);send("start "+dur);
+        }else{
+          banner(t("stoppedSel"));
+        }
+        onStateChange();
+      },350);
+    };
+    td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+  }
+  $("#apCount").textContent=aps.length+" AP / "+(state.sel||0)+" selected";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function onStateChange(){sendRaw("state");sendRaw("ls");}
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
+  if(b.dataset.cmd==="scan"){beginScan();return;}
+  send(b.dataset.cmd);onStateChange();
+});
+document.querySelectorAll("[data-ctl]").forEach(b=>b.onclick=()=>{
+  const bit={serial:1,ble:2,ap:4,screen:8}[b.dataset.ctl]||0;
+  const on=!(state.ctl&bit);
+  send("ctl "+b.dataset.ctl+" "+(on?"on":"off"));
+  setTimeout(onStateChange,300);
+});
+$("#lp").onclick=()=>{send("lp "+(state.lp?"off":"on"));setTimeout(onStateChange,300);};
+$("#auto").onclick=()=>{send("auto "+(state.auto?"off":"on"));setTimeout(onStateChange,300);};
+$("#start").onclick=()=>{
+  const d=+$("#dur").value||0;
+  attackPending=Date.now();localStorage.setItem("attackPending",String(attackPending));
+  if((state.sel||0)>0){
+    banner(t("attackStart"),true);
+    send("dur "+d);send("start "+d);
+  }else{
+    banner(t("nukeStart"),true);
+    send("nuke "+d);
+  }
+  setTimeout(onStateChange,500);
+};
+$("#stop").onclick=()=>{send("stop");setTimeout(onStateChange,300);};
+$("#send").onclick=()=>{const v=$("#cmd").value.trim();if(v){send(v);$("#cmd").value="";}};
+$("#cmd").addEventListener("keydown",e=>{if(e.key==="Enter")$("#send").click();});
+$("#clearLog").onclick=()=>{$("#log").textContent="";};
+connect();
+</script>
+</body>
+</html>

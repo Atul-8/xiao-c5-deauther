@@ -1,0 +1,126 @@
+XIAO C5 Deauther (fork of "5G Deauther Toolkit")
+Copyright 2026 Max Brito and contributors
+Modifications Copyright 2026 waterguy and contributors
+
+Forked from:
+  https://github.com/x1watt/esp32-c5-deauth
+
+Technical upstream:
+  https://github.com/AnvilBrain/esp32-c5-dualband-deauther
+  (MIT with an Additional Restriction for Ethical Use — see full text below;
+   ESP32-C5 5 GHz forged-source management-frame / libnet80211.a patch idea
+   and original implementation)
+
+This fork adds/changes (current state):
+  - ESP-IDF v6.1 support and a re-derived one-byte libnet80211.a patch
+  - Native ESP-IDF round-display UI (GC9A01 + CHSC6X): ATTACK / AP LIST /
+    SETTINGS / CONTROL pages
+  - AP Web console (4-page responsive UI, WebSocket, zh/en)
+  - AP+STA radio mode, 2.4 GHz SoftAP XIAO-C5-CFG, BLE disabled by default
+  - TDM scan: AP is stopped, dual-band scan runs, result is stored in NVS,
+    then the device reboots to restore a clean AP
+  - Attack stop restores SoftAP channel and AP service
+  - Windows build/flash/serial tooling and documentation
+
+Third-party software included or used:
+
+  ESP-IDF (Apache License 2.0)
+    https://github.com/espressif/esp-idf
+    Includes lwIP (BSD-3-Clause), NimBLE (Apache-2.0) and other components
+    under their respective licenses.
+
+  libnet80211.a (ESP32-C5 Wi-Fi binary blob, shipped with ESP-IDF)
+    Apache License 2.0 (see ESP-IDF components/esp_wifi/lib/LICENSE).
+    This repository stores a locally patched copy (one byte) as a build
+    input; the modification is documented in
+    esp32-c5/patched_libnet/README.md. Keep the Apache-2.0 license and the
+    modification notice when redistributing the library or a firmware image.
+
+  esptool (GPL-2.0)
+    https://github.com/espressif/esptool
+
+  pyserial (BSD-3-Clause)
+    https://github.com/pyserial/pyserial
+
+  Spleen bitmap font (BSD-2-Clause)
+    https://github.com/fcambus/spleen
+    Used as an ASCII subset for the round display; generated C tables are in
+    main/gfx_fonts.c.
+
+  Flutter (BSD-3-Clause) and pub packages flutter_blue_plus, provider,
+  permission_handler, cupertino_icons are optional upper-computer
+  dependencies; their sources are not vendored in this repository and each
+  package is distributed under its own pub.dev license.
+
+  Garmin Connect IQ SDK is proprietary and is not included; the optional
+  Garmin app is built by the user with a locally installed SDK.
+
+Hardware/driver and documentation-architecture reference (not copied;
+source remains GPL-3.0):
+  https://github.com/Atul-8/esp32c5-rf-gadget
+
+  This repository's GC9A01/CHSC6X drivers are original ESP-IDF code; the
+  reference project was consulted for pinout/hardware notes and for the
+  general "offline device + optional host + layered modules" documentation
+  structure. No source code was copied.
+
+AnvilBrain license (verbatim, MIT + Additional Restriction for Ethical Use):
+
+  Copyright (c) 2025 AnvilBrain
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+  Additional Restrictions for Ethical Use:
+
+  Notwithstanding the above terms, permission to use this software is expressly
+  conditioned upon the user's agreement to use it solely for legitimate,
+  educational, and authorized testing purposes. Any use of this software for
+  unauthorized network disruption, attacks on networks without explicit
+  permission from the owner, or any other illegal activity is strictly
+  prohibited and outside the scope of the license granted herein.
+
+Spleen license (verbatim):
+
+  Copyright (c) 2018-2026, Frederic Cambus
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+  BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+
+This project is for authorized Wi-Fi security testing only. Do not use it
+against networks you do not own or have written permission to test.

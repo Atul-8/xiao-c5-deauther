@@ -1,0 +1,47 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "io.c"
+        "cli.c"
+        "transport_serial.c"
+        "transport_ble.c"
+        "transport_ap.c"
+        "ctl_mode.c"
+        "frames.c"
+        "wifi_ctrl.c"
+        "targets.c"
+        "acl.c"
+        "sniffer.c"
+        "attack.c"
+        "led.c"
+        "gfx_fonts.c"
+        "gfx_canvas.c"
+        "gfx_display.c"
+        "gfx_touch.c"
+        "ui_scroll.c"
+        "ui_gesture.c"
+        "ui_pages.c"
+        "ui.c"
+    INCLUDE_DIRS "."
+    PRIV_REQUIRES
+        nvs_flash
+        esp_wifi
+        esp_netif
+        esp_event
+        esp_timer
+        driver
+        vfs
+        hal
+        bt
+        esp_lcd
+        esp_driver_spi
+        esp_driver_i2c
+        esp_driver_gpio
+        esp_app_format
+        lwip
+        esp_http_server
+        esp_coex
+    EMBED_TXTFILES
+        "web/index.html"
+)
+
